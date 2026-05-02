@@ -65,15 +65,27 @@ def _grade_content(kw_result: dict, lang_result: dict, sent_result: dict) -> dic
     complexity = lang_result.get("complexity", {})
 
     if "reading_ease" in readability:
-        # English: Flesch reading ease 0-100, 60-70 is ideal
+        # English: Flesch reading ease -20 to 120, 60-70 is ideal for general
+        # Map: 100+→100, 60-70→85 (ideal zone), 30→60, 0→40, <0→20
         re_score = readability["reading_ease"]
-        scores["readability"] = max(0, min(100, re_score))
+        if re_score >= 80:
+            scores["readability"] = 90
+        elif re_score >= 60:
+            scores["readability"] = 85
+        elif re_score >= 40:
+            scores["readability"] = 70
+        elif re_score >= 20:
+            scores["readability"] = 55
+        elif re_score >= 0:
+            scores["readability"] = 40
+        else:
+            scores["readability"] = 25
     elif "reading_score" in readability:
         # Chinese: lower is better, normalize
         rs = readability["reading_score"]
-        scores["readability"] = max(0, min(100, round((1 - rs / 3) * 100)))
+        scores["readability"] = max(20, min(100, round((1 - rs / 3) * 100)))
     else:
-        scores["readability"] = 50
+        scores["readability"] = 60
 
     # 2. Vocabulary richness (0-100)
     vocab = readability.get("vocab_richness", readability.get("vocab_diversity", 0.5))
